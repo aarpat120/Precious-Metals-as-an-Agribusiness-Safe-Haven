@@ -1,0 +1,318 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# ==========================================
+# 1. LOAD DATASET
+# ==========================================
+
+file_name = "Precious Metals as an Agribusiness Safe-Haven - Data.csv"
+
+df = pd.read_csv(file_name)
+
+print("\nDATASET LOADED SUCCESSFULLY!")
+
+# ==========================================
+# 2. CLEAN COLUMN NAMES
+# ==========================================
+
+# Remove extra spaces from column names
+df.columns = df.columns.str.strip()
+
+print("\n========== ORIGINAL COLUMNS ==========")
+print(df.columns.tolist())
+
+# ==========================================
+# 3. REMOVE EMPTY COLUMNS
+# ==========================================
+
+# Remove columns that have no useful data
+df = df.dropna(axis=1, how="all")
+
+print("\n========== COLUMNS AFTER CLEANING ==========")
+print(df.columns.tolist())
+
+# ==========================================
+# 4. CONVERT DATE
+# ==========================================
+
+df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+
+# ==========================================
+# 5. DEFINE PRICE COLUMNS
+# ==========================================
+
+price_columns = [
+    "Corn Price per bushel",
+    "Gold Price per troy ounce",
+    "Silver Price per troy ounce"
+]
+
+# Only use columns that actually exist
+price_columns = [
+    column for column in price_columns
+    if column in df.columns
+]
+
+print("\n========== PRICE COLUMNS ==========")
+print(price_columns)
+
+# ==========================================
+# 6. CONVERT PRICES TO NUMBERS
+# ==========================================
+
+for column in price_columns:
+    df[column] = pd.to_numeric(
+        df[column].astype(str).str.replace(",", ""),
+        errors="coerce"
+    )
+
+# ==========================================
+# 7. SORT BY DATE
+# ==========================================
+
+df = df.sort_values("Date")
+
+print("\n========== CLEANED DATA ==========")
+print(df.head())
+
+# ==========================================
+# 8. DATASET INFORMATION
+# ==========================================
+
+print("\n========== DATASET SHAPE ==========")
+print("Rows:", df.shape[0])
+print("Columns:", df.shape[1])
+
+print("\n========== COLUMN NAMES ==========")
+print(df.columns.tolist())
+
+print("\n========== DATA TYPES ==========")
+print(df.dtypes)
+
+# ==========================================
+# 9. MISSING VALUES
+# ==========================================
+
+print("\n========== MISSING VALUES ==========")
+print(df.isnull().sum())
+
+# ==========================================
+# 10. DUPLICATES
+# ==========================================
+
+print("\n========== DUPLICATES ==========")
+print("Duplicate rows:", df.duplicated().sum())
+
+# ==========================================
+# 11. SUMMARY STATISTICS
+# ==========================================
+
+print("\n========== SUMMARY STATISTICS ==========")
+print(df[price_columns].describe())
+
+# ==========================================
+# 12. MEAN
+# ==========================================
+
+print("\n========== MEAN PRICES ==========")
+
+for column in price_columns:
+    print(
+        column,
+        ":",
+        round(df[column].mean(), 2)
+    )
+
+# ==========================================
+# 13. STANDARD DEVIATION
+# ==========================================
+
+print("\n========== STANDARD DEVIATION ==========")
+
+for column in price_columns:
+    print(
+        column,
+        ":",
+        round(df[column].std(), 2)
+    )
+
+# ==========================================
+# 14. MINIMUM
+# ==========================================
+
+print("\n========== MINIMUM PRICES ==========")
+
+for column in price_columns:
+    print(
+        column,
+        ":",
+        round(df[column].min(), 2)
+    )
+
+# ==========================================
+# 15. MAXIMUM
+# ==========================================
+
+print("\n========== MAXIMUM PRICES ==========")
+
+for column in price_columns:
+    print(
+        column,
+        ":",
+        round(df[column].max(), 2)
+    )
+
+# ==========================================
+# 16. CORRELATION
+# ==========================================
+
+correlation = df[price_columns].corr()
+
+print("\n========== CORRELATION MATRIX ==========")
+print(correlation)
+
+# ==========================================
+# 17. CORRELATION HEATMAP
+# ==========================================
+
+plt.figure(figsize=(10, 7))
+
+sns.heatmap(
+    correlation,
+    annot=True,
+    cmap="coolwarm",
+    fmt=".2f"
+)
+
+plt.title("Corn, Gold, and Silver Price Correlation")
+
+plt.tight_layout()
+
+plt.show()
+
+# ==========================================
+# 18. PRICE OVER TIME
+# ==========================================
+
+plt.figure(figsize=(14, 7))
+
+for column in price_columns:
+    plt.plot(
+        df["Date"],
+        df[column],
+        label=column
+    )
+
+plt.title("Commodity Prices Over Time")
+
+plt.xlabel("Date")
+plt.ylabel("Price")
+
+plt.legend()
+
+plt.xticks(rotation=45)
+
+plt.tight_layout()
+
+plt.show()
+
+# ==========================================
+# 19. INDIVIDUAL PRICE CHARTS
+# ==========================================
+
+for column in price_columns:
+
+    plt.figure(figsize=(12, 6))
+
+    plt.plot(
+        df["Date"],
+        df[column]
+    )
+
+    plt.title(column + " Over Time")
+
+    plt.xlabel("Date")
+    plt.ylabel("Price")
+
+    plt.xticks(rotation=45)
+
+    plt.tight_layout()
+
+    plt.show()
+
+# ==========================================
+# 20. HISTOGRAMS
+# ==========================================
+
+df[price_columns].hist(
+    figsize=(14, 8),
+    bins=15
+)
+
+plt.suptitle("Distribution of Commodity Prices")
+
+plt.tight_layout()
+
+plt.show()
+
+# ==========================================
+# 21. BOXPLOTS
+# ==========================================
+
+plt.figure(figsize=(10, 6))
+
+sns.boxplot(
+    data=df[price_columns]
+)
+
+plt.title("Commodity Price Distributions")
+
+plt.xticks(rotation=20)
+
+plt.tight_layout()
+
+plt.show()
+
+# ==========================================
+# 22. PERCENTAGE PRICE CHANGES
+# ==========================================
+
+for column in price_columns:
+
+    df[column + " Change"] = (
+        df[column].pct_change() * 100
+    )
+
+print("\n========== RECENT PRICE CHANGES ==========")
+
+change_columns = [
+    column + " Change"
+    for column in price_columns
+]
+
+print(
+    df[
+        ["Date"] + change_columns
+    ].tail(10)
+)
+
+# ==========================================
+# 23. PRICE CHANGE CORRELATION
+# ==========================================
+
+print("\n========== PRICE CHANGE CORRELATION ==========")
+
+print(
+    df[change_columns].corr()
+)
+
+# ==========================================
+# 24. FINAL DATASET
+# ==========================================
+
+print("\n========== FINAL DATA ==========")
+
+print(df.head(10))
+
+print("\n========== EDA COMPLETE ==========")
